@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from app.api.dependencias import obtener_usuario_actual, requiere_roles
+from app.core.notificaciones import notificar
 from app.core.security import es_hash, hashear_password
 from app.models.usuario import Usuario, UsuarioEdicion
 from app.repositories.usuario_repo import UsuarioRepository
@@ -29,11 +30,13 @@ def obtener_usuario(usuario_id: int, actual: dict = Depends(requiere_roles("Admi
 
 
 @router.post("/", status_code=201)
-def crear_usuario(usuario: Usuario, actual: dict = Depends(requiere_roles(*ROLES_ESCRITURA))):
+def crear_usuario(usuario: Usuario, tareas: BackgroundTasks, actual: dict = Depends(requiere_roles(*ROLES_ESCRITURA))):
     datos = usuario.model_dump()
     if not es_hash(datos["password_hash"]):
         datos["password_hash"] = hashear_password(datos["password_hash"])
     nuevo_id = repo.crear(datos)
+    tareas.add_task(notificar, "registro_usuario", datos["correo"], "Bienvenido a Corabastos Conecta",
+                    f"Hola {datos['nombre']}, tu cuenta fue creada. Ya puedes iniciar sesión con este correo.", nuevo_id)
     return {"mensaje": "Usuario registrado exitosamente", "id": nuevo_id}
 
 

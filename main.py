@@ -7,7 +7,9 @@ from app.api import (
     rutas_municipios, rutas_tipos_identificacion, rutas_usuarios, rutas_categorias,
     rutas_tipos, rutas_productos, rutas_pabellones, rutas_tiendas, rutas_inventarios,
     rutas_precios_dia, rutas_estados_reserva, rutas_reservas, rutas_detalles_reserva,
+    rutas_chat, rutas_reportes, rutas_notificaciones,
 )
+from app.core.migraciones import preparar_base
 
 app = FastAPI(
     title="API Corabastos",
@@ -28,8 +30,18 @@ for modulo in (
     rutas_municipios, rutas_tipos_identificacion, rutas_usuarios, rutas_categorias,
     rutas_tipos, rutas_productos, rutas_pabellones, rutas_tiendas, rutas_inventarios,
     rutas_precios_dia, rutas_estados_reserva, rutas_reservas, rutas_detalles_reserva,
+    rutas_chat, rutas_reportes, rutas_notificaciones,
 ):
     app.include_router(modulo.router)
+
+@app.on_event("startup")
+def al_iniciar():
+    """Crea la tabla de notificaciones y los módulos Chat/Notificaciones si aún no existen."""
+    try:
+        preparar_base()
+    except Exception as e:  # la API arranca aunque la base no responda
+        print(f"No se pudo preparar la base de datos: {e}")
+
 
 @app.get("/")
 def estado_api():
